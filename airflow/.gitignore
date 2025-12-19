@@ -1,3 +1,11 @@
 .venv
 .idea
 data/*
+*/__pycache__/
+*.pyc
+.DS_Store
+.env/*
+logs/
+notebook_checkpoints/
+airflow.cfg.bak
+simple_auth_manager_passwords.json.generated

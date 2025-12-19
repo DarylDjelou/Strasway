@@ -1,6 +1,6 @@
 import json
-from data_dir import get_data_dir
-from airflow.sdk import task
+from airflow.exceptions import AirflowNotFoundException, XComNotFound
+from scripts.data_dir import get_data_dir
 
 class RoadSegment:
     def __init__(self,json_data_line):
@@ -25,7 +25,7 @@ class RoadSegment:
 
 def transform_json(json_path: str):
     output = []
-    with open(json_path) as json_file:
+    with open(json_path, 'r') as json_file:
         data = json.load(json_file)
         for d in data['results']:
             road = RoadSegment(d)
@@ -33,9 +33,17 @@ def transform_json(json_path: str):
     with open(get_data_dir() / "roadworks_clean.json", 'w') as f:
         json.dump(output, f, indent=2)
 
-
 def transform_roadworks(**context):
-    raw_data_path = context['task_instance'].xcom_pull(task_ids='extract_roadworks')
-
-if __name__ == "__main__":
-    transform_json("../data/roadworks_raw.json")
+    ti = context.get('ti')
+    if not ti:
+        raise AirflowNotFoundException("Task Instance not found in context")
+    xcom_val = ti.xcom_pull(task_ids='extract_roadworks')
+    if not xcom_val:
+        raise XComNotFound("XCom value from extract_roadworks not found")
+    if isinstance(xcom_val, dict):
+        raw_data_path = xcom_val.get("raw_data_path") or xcom_val.get("path") or xcom_val.get("output_path")
+    else:
+        raw_data_path = xcom_val
+    if not raw_data_path:
+        raise XComNotFound("Could not determine raw data path from XCom payload")
+    transform_json(raw_data_path)

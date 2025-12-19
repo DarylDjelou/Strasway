@@ -16,10 +16,12 @@ with DAG(
     extract_roadworks = PythonOperator(
         task_id="extract_roadworks",
         python_callable=extract_roadworks,
-        xcom_push=True
     )
     transform_roadworks = PythonOperator(
         task_id="transform_roadworks",
         python_callable=transform_roadworks,
     )
     extract_roadworks >> transform_roadworks
+
+    if __name__ == "__main__":
+        dag.test()
